@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Mareas de hoy en Panamá (por provincias) v5</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%3Cdefs%3E%0A%20%20%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237dd3fc%22/%3E%0A%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2322c55e%22/%3E%0A%20%20%3C/linearGradient%3E%0A%3C/defs%3E%0A%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22110%22%20fill%3D%22%230b0f14%22/%3E%0A%3Cpath%20d%3D%22M90%20305c55-70%2095-70%20166%200s111%2070%20166%200%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%2238%22%20stroke-linecap%3D%22round%22/%3E%0A%3Cpath%20d%3D%22M90%20228c55-70%2095-70%20166%200s111%2070%20166%200%22%20fill%3D%22none%22%20stroke%3D%22rgba%28125%2C211%2C252%2C0.85%29%22%20stroke-width%3D%2228%22%20stroke-linecap%3D%22round%22/%3E%0A%3Ccircle%20cx%3D%22256%22%20cy%3D%22140%22%20r%3D%2234%22%20fill%3D%22rgba%28255%2C255%2C255%2C0.9%29%22/%3E%0A%3Ctext%20x%3D%22256%22%20y%3D%22410%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2CSegoe%20UI%2CRoboto%2CArial%22%20font-size%3D%2244%22%20fill%3D%22rgba%28255%2C255%2C255%2C0.9%29%22%3EMAREAS%3C/text%3E%0A%3C/svg%3E">
+
+  <!-- Chart.js (CDN). Si quieres 100% offline, añade chart.umd.min.js local (sería un 4º fichero). -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --panel: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.12);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.66);
+      --radius: 16px;
+    }
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:
+        radial-gradient(1200px 600px at 20% 0%, rgba(125,211,252,0.12), transparent 60%),
+        radial-gradient(900px 500px at 80% 20%, rgba(134,239,172,0.10), transparent 55%),
+        var(--bg);
+      color: var(--text);
+    }
+    header{ max-width: 1100px; margin:0 auto; padding: 18px 16px 10px; }
+    h1{ margin:0; font-size:22px; letter-spacing:0.3px;}
+    .sub{ margin-top:6px; color:var(--muted); font-size:13px; line-height:1.35; }
+
+    .wrap{
+      max-width:1100px;
+      margin:0 auto;
+      padding: 10px 16px 18px;
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      gap:14px;
+    }
+    @media (max-width: 980px){ .wrap{ grid-template-columns: 1fr; } }
+
+    .card{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+      overflow:hidden;
+    }
+    .head{
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .title{ font-weight:850; font-size:14px; }
+    .meta{ color:var(--muted); font-size:12px; white-space:nowrap; }
+    .body{ padding:12px; }
+
+    .controls{ display:grid; gap:10px; }
+    label{ color:var(--muted); font-size:12px; display:block; margin-bottom:6px; }
+    select{
+      width:100%;
+      padding:10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.25);
+      color: var(--text);
+      font-weight:700;
+      outline:none;
+    }
+    .kpiGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 520px){ .kpiGrid{ grid-template-columns: 1fr; } }
+    .kpi{
+      padding:12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+    }
+    .kpi .k{ color:var(--muted); font-size:12px; margin-bottom:6px; }
+    .kpi .v{ font-size:16px; font-weight:900; line-height:1.2; }
+    .kpi .s{ color:var(--muted); font-size:12px; margin-top:4px; }
+
+    .list{
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+    }
+    .list h3{ margin:0 0 8px; font-size:13px; font-weight:900; }
+    .list ul{
+      margin:0;
+      padding-left: 18px;
+      color: rgba(255,255,255,0.85);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    canvas{ width:100% !important; height:360px !important; }
+    .note{ color:var(--muted); font-size:12px; line-height:1.35; margin-top:10px; }
+    .pill{
+      display:inline-block;
+      padding:3px 8px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.25);
+      color: rgba(255,255,255,0.82);
+      font-size:11px;
+      margin-left:6px;
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <h1>MAREAS DE HOY EN PANAMÁ <span class="pill">APP</span></h1>
+  <div class="sub">
+    Provincias + estación. <b>Últimas 12h</b> y <b>próximas 12h</b>. Marca <b>AHORA</b>.
+    <br/>Zona horaria: <b>America/Panama</b>. Datos: <b>simulación</b> (pendiente de armónicos reales).
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head">
+      <div class="title">Selecciona provincia</div>
+      <div class="meta" id="clock">—</div>
+    </div>
+    <div class="body">
+      <div class="controls">
+        <div>
+          <label for="provinceSel">Provincia / Comarca</label>
+          <select id="provinceSel"></select>
+        </div>
+        <div>
+          <label for="stationSel">Punto de referencia (simulado)</label>
+          <select id="stationSel"></select>
+        </div>
+      </div>
+
+      <div class="kpiGrid">
+        <div class="kpi">
+          <div class="k">Situación actual</div>
+          <div class="v" id="nowStatus">—</div>
+          <div class="s" id="nowHeight">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Próximo extremo</div>
+          <div class="v" id="nextExtreme">—</div>
+          <div class="s" id="nextExtreme2">—</div>
+        </div>
+      </div>
+
+      <div class="list">
+        <h3>Próximas 24h (extremos)</h3>
+        <ul id="extList"><li>—</li></ul>
+      </div>
+
+      <div class="note">
+        Puntos + etiquetas para <b>MAREA ALTA/BAJA</b>. Hora actual en pequeño junto al punto de <b>AHORA</b>.
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <div class="title" id="chartTitle">Curva (−12h a +12h)</div>
+      <div class="meta" id="rangeMeta">—</div>
+    </div>
+    <div class="body">
+      <canvas id="tideChart"></canvas>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const TZ = "America/Panama";
+
+  const fmtTime = (d) => new Intl.DateTimeFormat("es-PA", {
+    timeZone: TZ, hour:"2-digit", minute:"2-digit"
+  }).format(d);
+
+  const fmtDateTime = (d) => new Intl.DateTimeFormat("es-PA", {
+    timeZone: TZ, weekday:"short", month:"short", day:"2-digit",
+    hour:"2-digit", minute:"2-digit"
+  }).format(d);
+
+  // Service Worker (PWA)
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  const DATA = [{"province": "Panamá", "stations": [{"id": "panama_balboa", "name": "Balboa (referencia)", "sea": "Pacífico", "amp": 2.2, "phaseHours": 0.2}, {"id": "panama_taboga", "name": "Isla Taboga (bahía)", "sea": "Pacífico", "amp": 2.0, "phaseHours": 0.6}]}, {"province": "Panamá Oeste", "stations": [{"id": "pao_chame", "name": "Punta Chame", "sea": "Pacífico", "amp": 2.4, "phaseHours": 0.9}]}, {"province": "Coclé", "stations": [{"id": "cocle_farad", "name": "Playa Farallón (ref.)", "sea": "Pacífico", "amp": 2.6, "phaseHours": 1.1}]}, {"province": "Herrera", "stations": [{"id": "herrera_parita", "name": "Bahía de Parita (ref.)", "sea": "Pacífico", "amp": 2.8, "phaseHours": 1.4}]}, {"province": "Los Santos", "stations": [{"id": "santos_pedasi", "name": "Pedasí (ref.)", "sea": "Pacífico", "amp": 2.7, "phaseHours": 1.35}]}, {"province": "Veraguas", "stations": [{"id": "veraguas_sona", "name": "Soná / Golfo (ref.)", "sea": "Pacífico", "amp": 2.9, "phaseHours": 1.55}]}, {"province": "Chiriquí", "stations": [{"id": "chiriqui_david", "name": "Golfo de Chiriquí (ref.)", "sea": "Pacífico", "amp": 3.0, "phaseHours": 1.7}]}, {"province": "Colón", "stations": [{"id": "colon_cristobal", "name": "Cristóbal (referencia)", "sea": "Caribe", "amp": 0.6, "phaseHours": 2.2}]}, {"province": "Bocas del Toro", "stations": [{"id": "bocas_isla", "name": "Bocas (ref.)", "sea": "Caribe", "amp": 0.5, "phaseHours": 2.0}]}, {"province": "Guna Yala", "stations": [{"id": "guna_sanblas", "name": "Guna Yala (ref.)", "sea": "Caribe", "amp": 0.45, "phaseHours": 1.9}]}, {"province": "Darién", "stations": [{"id": "darien_golfo", "name": "Golfo de San Miguel (ref.)", "sea": "Pacífico", "amp": 2.3, "phaseHours": 1.0}]}];
+
+  const provinceSel = document.getElementById("provinceSel");
+  const stationSel = document.getElementById("stationSel");
+
+  function tideHeightSim(st, dateObj){
+    const t = dateObj.getTime() / 1000;
+    const hours = (t / 3600);
+
+    const periodSemi = 12.42;
+    const periodDiur = 24.00;
+    const phi = st.phaseHours || 0;
+
+    const semi = st.amp * Math.sin(2*Math.PI*((hours - phi)/periodSemi));
+    const diur = 0.18*st.amp * Math.sin(2*Math.PI*((hours + 0.7 - phi)/periodDiur));
+    const shallow = 0.06*st.amp * Math.sin(2*Math.PI*((hours - 1.2 - phi)/(periodSemi/2)));
+    const Z0 = 1.6;
+    return Z0 + semi + diur + shallow;
+  }
+
+  function generateSeries(st, centerDate, minutesStep=10){
+    const pts = [];
+    const center = centerDate.getTime();
+    const start = center - 12*3600*1000;
+    const end   = center + 12*3600*1000;
+    for (let ms=start; ms<=end; ms += minutesStep*60*1000){
+      const d = new Date(ms);
+      pts.push({ t:d, h:tideHeightSim(st, d) });
+    }
+    return pts;
+  }
+
+  function findExtremes(series){
+    const highs=[], lows=[];
+    for (let i=1;i<series.length-1;i++){
+      const a=series[i-1].h, b=series[i].h, c=series[i+1].h;
+      if (a < b && b > c) highs.push(series[i]);
+      if (a > b && b < c) lows.push(series[i]);
+    }
+    return { highs, lows };
+  }
+
+  function tideTrend(series, now){
+    const nowMs = now.getTime();
+    let prev=null, curr=null;
+    for (const p of series){
+      const ms = p.t.getTime();
+      if (ms <= nowMs) curr = p;
+      if (ms <= nowMs - 20*60*1000) prev = p;
+    }
+    if (!prev || !curr) return {trend:"—", hNow:null};
+    return { trend: (curr.h >= prev.h) ? "SUBIENDO" : "BAJANDO", hNow: curr.h };
+  }
+
+  const nowLinePlugin = {
+    id: "nowLine",
+    afterDatasetsDraw(chart, args, pluginOptions){
+      const { ctx, chartArea, scales } = chart;
+      const xScale = scales.x;
+      const yScale = scales.y;
+
+      const nowTs = pluginOptions?.nowTs;
+      const nowY  = pluginOptions?.nowY;
+      if (!nowTs || nowY == null) return;
+
+      const x = xScale.getPixelForValue(nowTs);
+      const y = yScale.getPixelForValue(nowY);
+      if (x < chartArea.left || x > chartArea.right) return;
+
+      ctx.save();
+
+      ctx.beginPath();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(125,211,252,0.9)";
+      ctx.setLineDash([6,6]);
+      ctx.moveTo(x, chartArea.top);
+      ctx.lineTo(x, chartArea.bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "rgba(125,211,252,0.95)";
+      ctx.font = "900 12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillText("AHORA", Math.min(x + 6, chartArea.right - 55), chartArea.top + 14);
+
+      if (y >= chartArea.top && y <= chartArea.bottom){
+        const timeText = fmtTime(new Date(nowTs));
+        ctx.font = "800 11px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+
+        const padX = 6;
+        const w = ctx.measureText(timeText).width;
+        const boxW = w + padX*2;
+        const boxH = 18;
+
+        let bx = x + 10;
+        let by = y - 12 - boxH/2;
+
+        if (bx + boxW > chartArea.right) bx = x - 10 - boxW;
+        if (bx < chartArea.left) bx = chartArea.left + 2;
+        if (by < chartArea.top) by = chartArea.top + 2;
+        if (by + boxH > chartArea.bottom) by = chartArea.bottom - boxH - 2;
+
+        ctx.fillStyle = "rgba(0,0,0,0.55)";
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.lineWidth = 1;
+        roundRect(ctx, bx, by, boxW, boxH, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.textBaseline = "middle";
+        ctx.fillText(timeText, bx + padX, by + boxH/2);
+      }
+
+      ctx.restore();
+
+      function roundRect(ctx, x, y, w, h, r){
+        const min = Math.min(w,h)/2;
+        if (r > min) r = min;
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+    }
+  };
+
+  const extremesLabelPlugin = {
+    id: "extremesLabels",
+    afterDatasetsDraw(chart, args, pluginOptions){
+      const items = pluginOptions?.items || [];
+      if (!items.length) return;
+
+      const { ctx, chartArea, scales } = chart;
+      const xScale = scales.x;
+      const yScale = scales.y;
+
+      function rr(ctx, x, y, w, h, r){
+        const min = Math.min(w,h)/2;
+        if (r > min) r = min;
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      ctx.save();
+      ctx.font = "800 11px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.textBaseline = "middle";
+
+      for (const it of items){
+        const x = xScale.getPixelForValue(it.x);
+        const y = yScale.getPixelForValue(it.y);
+
+        if (x < chartArea.left || x > chartArea.right || y < chartArea.top || y > chartArea.bottom) continue;
+
+        const text = it.label;
+        const padX = 6;
+        const w = ctx.measureText(text).width;
+        const boxW = w + padX*2;
+        const boxH = 18;
+
+        const dy = (it.kind === "HIGH") ? -16 : 16;
+        let bx = x + 10;
+        let by = y + dy - boxH/2;
+
+        if (bx + boxW > chartArea.right) bx = x - 10 - boxW;
+        if (bx < chartArea.left) bx = chartArea.left + 2;
+        if (by < chartArea.top) by = chartArea.top + 2;
+        if (by + boxH > chartArea.bottom) by = chartArea.bottom - boxH - 2;
+
+        ctx.fillStyle = "rgba(0,0,0,0.55)";
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.lineWidth = 1;
+        rr(ctx, bx, by, boxW, boxH, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.fillText(text, bx + padX, by + boxH/2);
+
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 8, y + (dy*0.55));
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  };
+
+  Chart.register(nowLinePlugin, extremesLabelPlugin);
+
+  const chart = new Chart(document.getElementById("tideChart"), {
+    type: "line",
+    data: {
+      datasets: [
+        { label:"Marea (m)", data:[], parsing:false, borderWidth:2, pointRadius:0, tension:0.25 },
+        { label:"AHORA", data:[], parsing:false, showLine:false, pointRadius:5, pointHoverRadius:6 },
+        {
+          label:"Marea alta",
+          data:[],
+          parsing:false,
+          showLine:false,
+          pointRadius:5,
+          pointHoverRadius:6,
+          pointBackgroundColor: "rgba(34,197,94,0.95)",
+          pointBorderColor: "rgba(255,255,255,0.9)",
+          pointBorderWidth: 1
+        },
+        {
+          label:"Marea baja",
+          data:[],
+          parsing:false,
+          showLine:false,
+          pointRadius:5,
+          pointHoverRadius:6,
+          pointBackgroundColor: "rgba(239,68,68,0.95)",
+          pointBorderColor: "rgba(255,255,255,0.9)",
+          pointBorderWidth: 1
+        }
+      ]
+    },
+    options: {
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+        legend:{ display: false },
+        tooltip:{
+          callbacks:{
+            title(items){
+              const x = items?.[0]?.raw?.x;
+              return x ? fmtDateTime(new Date(x)) : "";
+            },
+            label(item){
+              return ` ${item.dataset.label}: ${item.raw.y.toFixed(2)} m`;
+            }
+          }
+        },
+        nowLine:{ nowTs:null, nowY:null },
+        extremesLabels:{ items: [] }
+      },
+      scales:{
+        x:{
+          type:"linear",
+          ticks:{
+            color:"rgba(255,255,255,0.75)",
+            maxRotation:0,
+            callback:(v)=>fmtTime(new Date(v))
+          },
+          grid:{ color:"rgba(255,255,255,0.06)" },
+          title:{ display:true, text:"Hora (Panamá)", color:"rgba(255,255,255,0.75)" }
+        },
+        y:{
+          ticks:{ color:"rgba(255,255,255,0.75)" },
+          grid:{ color:"rgba(255,255,255,0.06)" },
+          title:{ display:true, text:"Altura (m)", color:"rgba(255,255,255,0.75)" }
+        }
+      }
+    }
+  });
+
+  const clockEl = document.getElementById("clock");
+  const nowStatusEl = document.getElementById("nowStatus");
+  const nowHeightEl = document.getElementById("nowHeight");
+  const nextExtremeEl = document.getElementById("nextExtreme");
+  const nextExtreme2El = document.getElementById("nextExtreme2");
+  const extListEl = document.getElementById("extList");
+  const chartTitle = document.getElementById("chartTitle");
+  const rangeMeta = document.getElementById("rangeMeta");
+
+  function tickClock(){ clockEl.textContent = fmtDateTime(new Date()); }
+
+  function getSelectedStation(){
+    const prov = DATA.find(p => p.province === provinceSel.value);
+    if (!prov) return null;
+    return prov.stations.find(s => s.id === stationSel.value) || prov.stations[0] || null;
+  }
+
+  function fillProvinces(){
+    provinceSel.innerHTML = "";
+    for (const p of DATA){
+      const opt = document.createElement("option");
+      opt.value = p.province;
+      opt.textContent = p.province;
+      provinceSel.appendChild(opt);
+    }
+  }
+
+  function fillStationsForProvince(){
+    const prov = DATA.find(p => p.province === provinceSel.value);
+    stationSel.innerHTML = "";
+    for (const s of (prov?.stations || [])){
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = `${s.name} — ${s.sea}`;
+      stationSel.appendChild(opt);
+    }
+  }
+
+  function render(){
+    const st = getSelectedStation();
+    if (!st) return;
+
+    const now = new Date();
+    const series = generateSeries(st, now, 10);
+    const exts = findExtremes(series);
+    const trend = tideTrend(series, now);
+
+    chartTitle.textContent = `Curva (−12h a +12h) — ${provinceSel.value}`;
+    const start = series[0].t, end = series[series.length-1].t;
+    rangeMeta.textContent = `${fmtTime(start)} → ${fmtTime(end)} (±12h)`;
+
+    nowStatusEl.textContent = (trend.trend === "—") ? "—" : `AHORA está ${trend.trend}`;
+    nowHeightEl.textContent = (trend.hNow == null) ? "Altura estimada: —" : `Altura estimada: ${trend.hNow.toFixed(2)} m`;
+
+    const allExt = [
+      ...exts.highs.map(p=>({...p, kind:"HIGH", type:"PLEAMAR"})),
+      ...exts.lows.map(p=>({...p, kind:"LOW",  type:"BAJAMAR"}))
+    ].sort((a,b)=>a.t-b.t);
+
+    const next = allExt.find(e => e.t.getTime() > now.getTime()) || null;
+    if (next){
+      nextExtremeEl.textContent = `${next.type} ${fmtTime(next.t)}`;
+      nextExtreme2El.textContent = `Altura: ${next.h.toFixed(2)} m · ${st.sea}`;
+    } else {
+      nextExtremeEl.textContent = "—";
+      nextExtreme2El.textContent = "—";
+    }
+
+    const end24 = now.getTime() + 24*3600*1000;
+    const list = allExt.filter(e => e.t.getTime() >= now.getTime() && e.t.getTime() <= end24).slice(0, 10);
+
+    extListEl.innerHTML = "";
+    if (!list.length){
+      extListEl.innerHTML = "<li>—</li>";
+    } else {
+      for (const e of list){
+        const li = document.createElement("li");
+        li.textContent = `${e.type} · ${fmtDateTime(e.t)} · ${e.h.toFixed(2)} m`;
+        extListEl.appendChild(li);
+      }
+    }
+
+    const lineData = series.map(p => ({ x: p.t.getTime(), y: p.h }));
+    chart.data.datasets[0].data = lineData;
+
+    const nowH = tideHeightSim(st, now);
+    chart.data.datasets[1].data = [{ x: now.getTime(), y: nowH }];
+    chart.options.plugins.nowLine.nowTs = now.getTime();
+    chart.options.plugins.nowLine.nowY  = nowH;
+
+    chart.data.datasets[2].data = exts.highs.map(p => ({ x: p.t.getTime(), y: p.h }));
+    chart.data.datasets[3].data = exts.lows.map(p  => ({ x: p.t.getTime(), y: p.h }));
+
+    chart.options.plugins.extremesLabels.items = allExt
+      .filter(e => e.t >= start && e.t <= end)
+      .slice(0, 8)
+      .map(e => ({
+        kind: e.kind,
+        x: e.t.getTime(),
+        y: e.h,
+        label: `${e.kind === "HIGH" ? "MAREA ALTA" : "MAREA BAJA"} ${fmtTime(e.t)}`
+      }));
+
+    const xs = lineData.map(d=>d.x), ys = lineData.map(d=>d.y);
+    chart.options.scales.x.min = Math.min(...xs);
+    chart.options.scales.x.max = Math.max(...xs);
+    chart.options.scales.y.min = Math.floor((Math.min(...ys)-0.3)*10)/10;
+    chart.options.scales.y.max = Math.ceil((Math.max(...ys)+0.3)*10)/10;
+
+    chart.update();
+  }
+
+  provinceSel.addEventListener("change", () => {
+    fillStationsForProvince();
+    render();
+  });
+  stationSel.addEventListener("change", render);
+
+  fillProvinces();
+  provinceSel.value = "Panamá";
+  fillStationsForProvince();
+  stationSel.value = "panama_taboga";
+
+  tickClock();
+  render();
+  setInterval(() => { tickClock(); render(); }, 30000);
+})();
+</script>
+</body>
+</html>
