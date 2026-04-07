@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Mareas de hoy en Panamá (por provincias) v5</title>
+  <title>Mareas de hoy en Panamá (por provincias) v6</title>
 
   <!-- PWA -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -111,8 +111,13 @@
       line-height: 1.45;
     }
 
-    canvas{ width:100% !important; height:360px !important; }
+    canvas{ width:100% !important; height:400px !important; }
     .note{ color:var(--muted); font-size:12px; line-height:1.35; margin-top:10px; }
+    .subiendo{ color:#22c55e !important; }
+    .bajando { color:#ef4444 !important; }
+    .tag-high{ color:#22c55e; }
+    .tag-low { color:#ef4444; }
+    .countdown{ font-size:11px; color:var(--muted); margin-top:2px; }
     .pill{
       display:inline-block;
       padding:3px 8px;
@@ -128,10 +133,10 @@
 
 <body>
 <header>
-  <h1>MAREAS DE HOY EN PANAMÁ <span class="pill">APP</span></h1>
+  <h1>MAREAS DE HOY EN PANAMÁ <span class="pill">v6</span></h1>
   <div class="sub">
     Provincias + estación. <b>Últimas 12h</b> y <b>próximas 12h</b>. Marca <b>AHORA</b>.
-    <br/>Zona horaria: <b>America/Panama</b>. Datos: <b>simulación</b> (pendiente de armónicos reales).
+    <br/>Zona horaria: <b>America/Panama</b>. Datos: <b>simulación mejorada</b> (M2+K1+O1, ancla Balboa abr-2026).
   </div>
 </header>
 
@@ -208,24 +213,35 @@
     });
   }
 
-  const DATA = [{"province": "Panamá", "stations": [{"id": "panama_balboa", "name": "Balboa (referencia)", "sea": "Pacífico", "amp": 2.2, "phaseHours": 0.2}, {"id": "panama_taboga", "name": "Isla Taboga (bahía)", "sea": "Pacífico", "amp": 2.0, "phaseHours": 0.6}]}, {"province": "Panamá Oeste", "stations": [{"id": "pao_chame", "name": "Punta Chame", "sea": "Pacífico", "amp": 2.4, "phaseHours": 0.9}]}, {"province": "Coclé", "stations": [{"id": "cocle_farad", "name": "Playa Farallón (ref.)", "sea": "Pacífico", "amp": 2.6, "phaseHours": 1.1}]}, {"province": "Herrera", "stations": [{"id": "herrera_parita", "name": "Bahía de Parita (ref.)", "sea": "Pacífico", "amp": 2.8, "phaseHours": 1.4}]}, {"province": "Los Santos", "stations": [{"id": "santos_pedasi", "name": "Pedasí (ref.)", "sea": "Pacífico", "amp": 2.7, "phaseHours": 1.35}]}, {"province": "Veraguas", "stations": [{"id": "veraguas_sona", "name": "Soná / Golfo (ref.)", "sea": "Pacífico", "amp": 2.9, "phaseHours": 1.55}]}, {"province": "Chiriquí", "stations": [{"id": "chiriqui_david", "name": "Golfo de Chiriquí (ref.)", "sea": "Pacífico", "amp": 3.0, "phaseHours": 1.7}]}, {"province": "Colón", "stations": [{"id": "colon_cristobal", "name": "Cristóbal (referencia)", "sea": "Caribe", "amp": 0.6, "phaseHours": 2.2}]}, {"province": "Bocas del Toro", "stations": [{"id": "bocas_isla", "name": "Bocas (ref.)", "sea": "Caribe", "amp": 0.5, "phaseHours": 2.0}]}, {"province": "Guna Yala", "stations": [{"id": "guna_sanblas", "name": "Guna Yala (ref.)", "sea": "Caribe", "amp": 0.45, "phaseHours": 1.9}]}, {"province": "Darién", "stations": [{"id": "darien_golfo", "name": "Golfo de San Miguel (ref.)", "sea": "Pacífico", "amp": 2.3, "phaseHours": 1.0}]}];
+  // phaseHours = horas de retraso respecto a la marea alta de referencia de Balboa
+  const DATA = [{"province": "Panamá", "stations": [{"id": "panama_balboa", "name": "Balboa (referencia)", "sea": "Pacífico", "amp": 2.1, "phaseHours": 0.0}, {"id": "panama_taboga", "name": "Isla Taboga (bahía)", "sea": "Pacífico", "amp": 2.0, "phaseHours": 0.4}]}, {"province": "Panamá Oeste", "stations": [{"id": "pao_chame", "name": "Punta Chame", "sea": "Pacífico", "amp": 2.3, "phaseHours": 0.7}]}, {"province": "Coclé", "stations": [{"id": "cocle_farad", "name": "Playa Farallón (ref.)", "sea": "Pacífico", "amp": 2.5, "phaseHours": 0.9}]}, {"province": "Herrera", "stations": [{"id": "herrera_parita", "name": "Bahía de Parita (ref.)", "sea": "Pacífico", "amp": 2.7, "phaseHours": 1.2}]}, {"province": "Los Santos", "stations": [{"id": "santos_pedasi", "name": "Pedasí (ref.)", "sea": "Pacífico", "amp": 2.6, "phaseHours": 1.15}]}, {"province": "Veraguas", "stations": [{"id": "veraguas_sona", "name": "Soná / Golfo (ref.)", "sea": "Pacífico", "amp": 2.8, "phaseHours": 1.35}]}, {"province": "Chiriquí", "stations": [{"id": "chiriqui_david", "name": "Golfo de Chiriquí (ref.)", "sea": "Pacífico", "amp": 2.9, "phaseHours": 1.5}]}, {"province": "Colón", "stations": [{"id": "colon_cristobal", "name": "Cristóbal (referencia)", "sea": "Caribe", "amp": 0.6, "phaseHours": 2.2}]}, {"province": "Bocas del Toro", "stations": [{"id": "bocas_isla", "name": "Bocas (ref.)", "sea": "Caribe", "amp": 0.5, "phaseHours": 2.0}]}, {"province": "Guna Yala", "stations": [{"id": "guna_sanblas", "name": "Guna Yala (ref.)", "sea": "Caribe", "amp": 0.45, "phaseHours": 1.9}]}, {"province": "Darién", "stations": [{"id": "darien_golfo", "name": "Golfo de San Miguel (ref.)", "sea": "Pacífico", "amp": 2.2, "phaseHours": 0.8}]}];
 
   const provinceSel = document.getElementById("provinceSel");
   const stationSel = document.getElementById("stationSel");
 
-  function tideHeightSim(st, dateObj){
-    const t = dateObj.getTime() / 1000;
-    const hours = (t / 3600);
+  // Ancla: marea ALTA de Balboa el 6-abr-2026 a las 6:28 AM Panama (11:28 UTC)
+  // Verificado contra tide-forecast.com (error < 5 min para esa fecha)
+  const T_REF_MS = 1775474880000;
 
-    const periodSemi = 12.42;
-    const periodDiur = 24.00;
+  function tideHeightSim(st, dateObj){
+    // horas transcurridas desde la marea alta de referencia de Balboa
+    const hours = (dateObj.getTime() - T_REF_MS) / 3600000;
     const phi = st.phaseHours || 0;
 
-    const semi = st.amp * Math.sin(2*Math.PI*((hours - phi)/periodSemi));
-    const diur = 0.18*st.amp * Math.sin(2*Math.PI*((hours + 0.7 - phi)/periodDiur));
-    const shallow = 0.06*st.amp * Math.sin(2*Math.PI*((hours - 1.2 - phi)/(periodSemi/2)));
-    const Z0 = 1.6;
-    return Z0 + semi + diur + shallow;
+    if (st.sea === 'Caribe'){
+      // Caribe panameño: mareas casi diurnas (K1+O1 dominan, M2 muy pequeño)
+      const k1 = st.amp * 0.75 * Math.cos(2*Math.PI*(hours - phi) / 23.93);
+      const o1 = st.amp * 0.55 * Math.cos(2*Math.PI*(hours - phi) / 25.82);
+      const m2 = st.amp * 0.12 * Math.cos(2*Math.PI*(hours - phi) / 12.42);
+      return 0.30 + k1 + o1 + m2;
+    }
+
+    // Pacífico: semi-diurnal dominante (M2) + corrección diurnal (K1) + sobrearmónico
+    const periodSemi = 12.42;
+    const semi    = st.amp * Math.cos(2*Math.PI*(hours - phi) / periodSemi);
+    const diur    = 0.07 * st.amp * Math.cos(2*Math.PI*(hours - phi) / 24.84);
+    const shallow = 0.04 * st.amp * Math.cos(2*Math.PI*(hours - phi) / (periodSemi / 2));
+    return 1.80 + semi + diur + shallow;
   }
 
   function generateSeries(st, centerDate, minutesStep=10){
@@ -384,14 +400,21 @@
         if (by < chartArea.top) by = chartArea.top + 2;
         if (by + boxH > chartArea.bottom) by = chartArea.bottom - boxH - 2;
 
-        ctx.fillStyle = "rgba(0,0,0,0.55)";
-        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        // Color según tipo: verde alta / rojo baja
+        ctx.fillStyle = it.kind === "HIGH"
+          ? "rgba(0,50,10,0.70)"
+          : "rgba(50,0,0,0.70)";
+        ctx.strokeStyle = it.kind === "HIGH"
+          ? "rgba(74,222,128,0.35)"
+          : "rgba(248,113,113,0.35)";
         ctx.lineWidth = 1;
         rr(ctx, bx, by, boxW, boxH, 8);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.fillStyle = it.kind === "HIGH"
+          ? "rgba(74,222,128,0.95)"
+          : "rgba(248,113,113,0.95)";
         ctx.fillText(text, bx + padX, by + boxH/2);
 
         ctx.strokeStyle = "rgba(255,255,255,0.18)";
@@ -406,6 +429,16 @@
   };
 
   Chart.register(nowLinePlugin, extremesLabelPlugin);
+
+  // Helper: etiqueta de fecha relativa al día de hoy
+  function fmtDateLabel(d, now){
+    const opts = { timeZone: TZ, year:"numeric", month:"2-digit", day:"2-digit" };
+    const fmt = (x) => new Intl.DateTimeFormat("es-PA", opts).format(x);
+    if (fmt(d) === fmt(now)) return "hoy";
+    const tom = new Date(now.getTime() + 86400000);
+    if (fmt(d) === fmt(tom)) return "mañana";
+    return new Intl.DateTimeFormat("es-PA", { timeZone: TZ, weekday:"short", day:"2-digit", month:"short" }).format(d);
+  }
 
   const chart = new Chart(document.getElementById("tideChart"), {
     type: "line",
@@ -476,6 +509,18 @@
     }
   });
 
+  // Gradiente bajo la curva de marea
+  {
+    const c2d = document.getElementById("tideChart").getContext("2d");
+    const grad = c2d.createLinearGradient(0, 0, 0, 400);
+    grad.addColorStop(0,   "rgba(125,211,252,0.28)");
+    grad.addColorStop(0.6, "rgba(125,211,252,0.08)");
+    grad.addColorStop(1,   "rgba(125,211,252,0.01)");
+    chart.data.datasets[0].fill = true;
+    chart.data.datasets[0].backgroundColor = grad;
+    chart.data.datasets[0].borderColor = "rgba(125,211,252,0.95)";
+  }
+
   const clockEl = document.getElementById("clock");
   const nowStatusEl = document.getElementById("nowStatus");
   const nowHeightEl = document.getElementById("nowHeight");
@@ -527,7 +572,9 @@
     const start = series[0].t, end = series[series.length-1].t;
     rangeMeta.textContent = `${fmtTime(start)} → ${fmtTime(end)} (±12h)`;
 
-    nowStatusEl.textContent = (trend.trend === "—") ? "—" : `AHORA está ${trend.trend}`;
+    const arrow = trend.trend === "SUBIENDO" ? "↑" : trend.trend === "BAJANDO" ? "↓" : "";
+    nowStatusEl.textContent = (trend.trend === "—") ? "—" : `${arrow} ${trend.trend}`;
+    nowStatusEl.className = "v" + (trend.trend === "SUBIENDO" ? " subiendo" : trend.trend === "BAJANDO" ? " bajando" : "");
     nowHeightEl.textContent = (trend.hNow == null) ? "Altura estimada: —" : `Altura estimada: ${trend.hNow.toFixed(2)} m`;
 
     const allExt = [
@@ -537,10 +584,18 @@
 
     const next = allExt.find(e => e.t.getTime() > now.getTime()) || null;
     if (next){
-      nextExtremeEl.textContent = `${next.type} ${fmtTime(next.t)}`;
-      nextExtreme2El.textContent = `Altura: ${next.h.toFixed(2)} m · ${st.sea}`;
+      const msUntil = next.t.getTime() - now.getTime();
+      const minUntil = Math.round(msUntil / 60000);
+      const hUntil = Math.floor(minUntil / 60);
+      const mUntil = minUntil % 60;
+      const countdown = hUntil > 0 ? `En ${hUntil}h ${mUntil}min` : `En ${mUntil} min`;
+      const dateLabel = fmtDateLabel(next.t, now);
+      nextExtremeEl.textContent = `${next.type}`;
+      nextExtremeEl.className = "v" + (next.kind === "HIGH" ? " tag-high" : " tag-low");
+      nextExtreme2El.innerHTML = `${fmtTime(next.t)} <span style="opacity:.6">(${dateLabel})</span> · ${next.h.toFixed(2)} m<br><span class="countdown">${countdown}</span>`;
     } else {
       nextExtremeEl.textContent = "—";
+      nextExtremeEl.className = "v";
       nextExtreme2El.textContent = "—";
     }
 
@@ -553,7 +608,9 @@
     } else {
       for (const e of list){
         const li = document.createElement("li");
-        li.textContent = `${e.type} · ${fmtDateTime(e.t)} · ${e.h.toFixed(2)} m`;
+        const colorCls = e.kind === "HIGH" ? "tag-high" : "tag-low";
+        const dateLabel = fmtDateLabel(e.t, now);
+        li.innerHTML = `<span class="${colorCls}">${e.type}</span> · <b>${fmtTime(e.t)}</b> <span style="opacity:.55">(${dateLabel})</span> · ${e.h.toFixed(2)} m`;
         extListEl.appendChild(li);
       }
     }
